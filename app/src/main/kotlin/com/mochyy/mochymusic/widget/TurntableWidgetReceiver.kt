@@ -21,7 +21,7 @@ class TurntableWidgetReceiver : AppWidgetProvider() {
                 action = ACTION_UPDATE_TURNTABLE_WIDGET
             }
             try {
-                context.startService(intent)
+                androidx.core.content.ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
 
             }
