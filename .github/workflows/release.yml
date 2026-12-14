@@ -1,8 +1,11 @@
 name: TuneStream Release
 
 on:
+  # Releases are cut only when a version tag is pushed (or manually run).
+  # Pushing to main no longer publishes a release by itself.
   push:
-    branches: [main]
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +24,20 @@ jobs:
         id: version
         run: |
           VERSION_NAME=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
-          TAG="v$(printf '%s' "$VERSION_NAME" | sed 's/ /-/g; s/#//g; s/[^A-Za-z0-9._-]//g')"
+          CALCULATED_TAG="v$(printf '%s' "$VERSION_NAME" | sed 's/ /-/g; s/#//g; s/[^A-Za-z0-9._-]//g')"
+
+          # A tag push is authoritative. For a manual run, fall back to the
+          # tag derived from versionName.
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+            if [ "$TAG" != "$CALCULATED_TAG" ]; then
+              echo "::error::Tag $TAG does not match app version $CALCULATED_TAG"
+              exit 1
+            fi
+          else
+            TAG="$CALCULATED_TAG"
+          fi
+
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Release version: $VERSION_NAME"
